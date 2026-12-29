@@ -66,6 +66,19 @@ class ContentTest(unittest.TestCase):
                 if name != "evals/results":
                     self.assertTrue((ROOT / name.rstrip(".")).exists(), "%s: %s" % (path.name, name))
 
+    def test_links_between_docs_work(self):
+        for path in shipped_files():
+            if path.suffix != ".md":
+                continue
+            for link in re.findall(r"\]\((?!https?:)([^)\s]+)\)", path.read_text(encoding="utf-8")):
+                name, _, anchor = link.partition("#")
+                target = path.parent / name if name else path
+                self.assertTrue(target.exists(), "%s: %s" % (path.name, link))
+                if anchor:
+                    headings = re.findall(r"(?m)^#+ (.+)$", target.read_text(encoding="utf-8"))
+                    slugs = {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings}
+                    self.assertIn(anchor, slugs, "%s: %s" % (path.name, link))
+
     def test_no_personal_references(self):
         patterns = {
             "email": r"[\w.+-]+@(?!example\.)[\w-]+\.\w+",

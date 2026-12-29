@@ -12,8 +12,8 @@ import subprocess
 import sys
 
 SOURCE = pathlib.Path(__file__).resolve().parent
-START, END = "<!-- verified-agent-workflow:start", "<!-- verified-agent-workflow:end -->"
-NAME = "verified-agent-workflow:"
+START, END = "<!-- agentic-coding-workflow:start", "<!-- agentic-coding-workflow:end -->"
+NAME = "agentic-coding-workflow:"
 # Both markers must be whole lines. The start may hold a note in parentheses.
 BLOCK = re.compile(r"^" + re.escape(START) + r"(?: \([^()\r\n]*\))? -->\r?\n.*?^" + re.escape(END)
                    + r"(?=\s*$)", re.DOTALL | re.MULTILINE)
@@ -72,7 +72,7 @@ def merge_rules(old, new):
     block = BLOCK.search(new).group(0)
     if NAME in old:
         if old.count(NAME) != 2 or not BLOCK.search(old):
-            raise InstallError("CLAUDE.md has damaged verified-agent-workflow markers. It needs one "
+            raise InstallError("CLAUDE.md has damaged agentic-coding-workflow markers. It needs one "
                                "start line and one end line, in that order, each on its own line")
         if "\r\n" in old:
             block = block.replace("\n", "\r\n")

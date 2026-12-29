@@ -11,7 +11,7 @@ before starting work. Keep it short, specific, and reviewed like code.
 - Build: `TODO`
 - Run locally: `TODO`
 
-<!-- verified-agent-workflow:start (install.py updates this part; put your own rules outside it) -->
+<!-- agentic-coding-workflow:start (install.py updates this part; put your own rules outside it) -->
 ## Workflow: Build & Verify
 1. Orchestrator breaks the ask into tasks with acceptance criteria. No code.
 2. Workers implement in parallel, one branch/worktree per task.
@@ -31,7 +31,7 @@ before starting work. Keep it short, specific, and reviewed like code.
 - Ask before: schema/data migrations, deleting files, changing public APIs,
   adding dependencies, anything that sends data outside the repo.
 - Small diffs. One task = one PR. No drive-by refactors.
-<!-- verified-agent-workflow:end -->
+<!-- agentic-coding-workflow:end -->
 
 ## Code conventions
 <!-- TODO: your stack, patterns, naming, where things live -->

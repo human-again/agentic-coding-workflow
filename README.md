@@ -1,10 +1,29 @@
-# Verified Agent Workflow
+# Agentic Coding Workflow
 
-A small, team-shareable multi-agent coding workflow for Claude Code, GitHub
-Copilot, and Codex. It uses one orchestrator, two or three workers, a verifier, and a judge. The aim is reliable
-verification, not a high agent count.
+[![Tests](https://github.com/human-again/agentic-coding-workflow/actions/workflows/test.yml/badge.svg)](https://github.com/human-again/agentic-coding-workflow/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## The workflow (6 steps)
+**AI agents write the code. Separate agents check it. You review the evidence.**
+
+A small template that adds a multi-agent coding workflow to your repo, for
+Claude Code, GitHub Copilot, and Codex. One agent plans, two or three build in
+parallel, and others test and score the result before it reaches you.
+
+```mermaid
+flowchart LR
+    brief([Task brief]) --> orchestrator[Orchestrator<br/>plans]
+    orchestrator --> a[Worker A<br/>own branch]
+    orchestrator --> b[Worker B<br/>own branch]
+    a --> verifier[Verifier<br/>tests each branch,<br/>then all combined]
+    b --> verifier
+    verifier --> judge{Judge<br/>eval gate}
+    judge -- pass --> human([You review<br/>and merge])
+    judge -- fail --> orchestrator
+```
+
+See a [real run from brief to report](docs/example.md).
+
+## How it works
 
 1. **Orchestrator** — breaks the ask into small, independent tasks with clear
    acceptance criteria. It does not write code.
@@ -21,7 +40,7 @@ verification, not a high agent count.
    A human approves the rule before it lands. Rules are reviewed in PRs,
    like code.
 
-## Set it up in your repo
+## Quick start
 
 You need a git repository with at least one commit, because workers use git
 worktrees.
@@ -37,132 +56,33 @@ worktrees.
 3. In `CLAUDE.md`, fill in every `TODO` and replace any `[example]` memory rules.
 4. Replace the examples in `evals/cases.md` with 5–10 real cases from your
    codebase (start with bugs you've actually shipped).
-5. Commit the result, then follow the section for your tool below.
+5. Commit the result.
+6. For each task, copy `templates/TASK.md` and fill it in, for example as
+   `task.md`.
+7. In Claude Code, start the orchestrator from your repo root:
 
-### If you already have these files
+   ```bash
+   claude --agent orchestrator
+   ```
 
-| Your file | What the installer does |
-|---|---|
-| `CLAUDE.md` (or `.claude/CLAUDE.md`) | Keeps your text and adds the workflow and hard rules between two marker comments, plus a "Memory rules" heading if you have none |
-| `AGENTS.md` | Keeps your text and adds one line pointing to `CLAUDE.md` |
-| `.gitignore` | Adds the missing lines |
-| Agents, evals, and task template | Adds the missing ones. Keeps yours and tells you if they differ |
+   Then give it the brief:
 
-It doesn't look for contradictions, so check that your own rules agree with the
-new ones. It won't change a file unless your last commit has that exact version,
-so you can always undo it with git. It also refuses files that are links,
-except a `CLAUDE.md` and `AGENTS.md` that share one file.
+   ```text
+   Run the brief in task.md through the whole workflow.
+   ```
 
-It stops if git has a file that's missing from your folder, for example in a
-sparse checkout, and warns you if git ignores a file your teammates need.
+Already have a `CLAUDE.md` or `AGENTS.md`? The installer keeps your text and adds
+to it. See [installing and updating](docs/installing.md).
 
-**To update later,** get the new version of this template and run the same
-commands. Only the part of `CLAUDE.md` between the markers is replaced, so keep
-your own rules outside it. The other files are kept and listed as different,
-because the installer can't tell your edits from an older version.
-
-The rules, the four role files, `evals/run.py`, and `evals/agents.json` are made
-to work together, so update them as a set. For each one listed, add `--replace`
-and its path, check the preview for edits of yours you want to put back, then
-apply:
-
-```bash
-python3 install.py /path/to/your/repo --replace .claude/agents/worker.md --replace .claude/agents/verifier.md
-```
-
-**To do it by hand,** copy `CLAUDE.md`, `.claude/agents/`, `evals/`, and
-`templates/` to your repo root, and add `.claude/worktrees/` and `evals/results/`
-to your `.gitignore`.
-
-### Tool support
+## Tool support
 
 | | Claude Code | Copilot CLI | Codex |
 |---|---|---|---|
 | Reads `CLAUDE.md` | Yes | Yes | Through `AGENTS.md` |
 | Loads `.claude/agents/` | Yes | Yes | No, you point it at the files |
 | Limits each role's tools | Yes | Yes | No |
-| Full workflow tested | Yes | Yes, one run | Yes, in the CLI |
-
-For each task, copy `templates/TASK.md` and fill it in, for example as `task.md`.
-
-### Claude Code
-
-Start the orchestrator from your repo root:
-
-```bash
-claude --agent orchestrator
-```
-
-Then give it the brief:
-
-```text
-Run the brief in task.md through the whole workflow.
-```
-
-### GitHub Copilot
-
-Use [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli). It
-reads the same files, so there is nothing to convert:
-
-```bash
-copilot --agent orchestrator
-```
-
-Give it the same prompt as above. Copilot asks before it runs commands or edits
-files.
-
-**In VS Code:** VS Code also loads the roles from `.claude/agents/`, but don't
-select **orchestrator** in the agent menu. The selected agent's tool limits also
-apply to the agents it starts, so the worker couldn't edit anything.
-
-1. Open your repo folder and trust it when asked. The agents aren't listed in
-   Restricted Mode.
-2. In the Chat view, choose Copilot, start a new chat, and keep the default
-   **Agent** selected. The roles can take a few seconds to load.
-3. Give it the brief:
-
-   ```text
-   Act as the orchestrator described in .claude/agents/orchestrator.md and run
-   the brief in task.md. Use the worker, verifier, and judge agents as
-   subagents, one step at a time. Don't edit code yourself.
-   ```
-
-The full workflow passed one run this way. Here the orchestrator's own limits
-are only instructions, so check that main is unchanged afterwards.
-
-**On GitHub.com:** copy the four role files to `.github/agents/`. This is
-untested. If the orchestrator can't start the other agents, run the roles
-yourself, one at a time.
-
-### Codex
-
-Codex reads `AGENTS.md` and doesn't load `.claude/agents/`. Your `AGENTS.md`
-needs this line, which the installer adds:
-
-```text
-Before any work, read CLAUDE.md and follow it.
-```
-
-Start `codex` from your repo root and give it the brief:
-
-```text
-Act as the orchestrator described in .claude/agents/orchestrator.md and run the
-brief in task.md. Start a separate subagent for each worker, for the verifier,
-and for the judge. Tell each one to read and follow its own file in
-.claude/agents/ first. Wait for each step to finish before starting the next.
-```
-
-Approve Codex's requests to run `git worktree` and `git commit`, and `git merge`
-in the verifier's temporary worktree. Its sandbox makes
-`.git` read-only, so without approval the worker stops and the gate fails. For
-the same reason, `codex exec` needs a way to approve, such as
-`--approve-for-me`, which lets an automatic reviewer decide.
-
-The Codex extension for VS Code uses the same `AGENTS.md` and prompt, but hasn't
-been tested.
-
-Codex subagents share the main session's permissions, so "never edits code" is
-only an instruction there. Check the diff after the verifier and judge run.
+| Full workflow tested | Yes | One run, with earlier role prompts | In the CLI, with earlier role prompts |
+| Setup | [Quick start](#quick-start) | [Copilot guide](docs/copilot.md), including VS Code | [Codex guide](docs/codex.md) |
 
 ## What is enforced, and what is only instructed
 
@@ -177,13 +97,6 @@ In Claude Code and Copilot CLI, the role files limit each agent's tools:
 
 Nothing here blocks a merge. Use branch protection for that.
 
-## Share it with teammates
-
-Commit `CLAUDE.md`, `.claude/agents/`, `evals/`, and `templates/` to your team
-repo, so improvements land through normal PR review. If you send a zip instead, check
-that it includes the hidden `.claude/` folder. Agree on two things first:
-the eval pass threshold, and who approves new `CLAUDE.md` memory rules.
-
 ## Ground rules that make it work
 
 - The verifier's checklist is written **before** workers start, from the
@@ -195,6 +108,13 @@ the eval pass threshold, and who approves new `CLAUDE.md` memory rules.
   never vibes ("write clean code").
 - Track three numbers per task: eval score, verifier retries, and human
   review time. If review time isn't dropping, the setup isn't working yet.
+
+## Share it with teammates
+
+Commit `CLAUDE.md`, `.claude/agents/`, `evals/`, and `templates/` to your team
+repo, so improvements land through normal PR review. If you send a zip instead, check
+that it includes the hidden `.claude/` folder. Agree on two things first:
+the eval pass threshold, and who approves new `CLAUDE.md` memory rules.
 
 ## Test this template
 
@@ -220,3 +140,11 @@ python3 evals/run.py
 Useful options: `--list`, `--case ID`, `--model NAME`, `--budget USD` (cap per
 agent call). The exit code is 0 when the gate passes, 1 when it fails, and 2
 when a case could not be run. Results are saved in `evals/results/`.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE)
